@@ -18,6 +18,8 @@ import net.minecraft.world.scores.Team;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import java.util.Objects;
+
 public class HideNames implements ModInitializer {
 	public static final String MOD_ID = "hidenames";
 	public static final Logger LOGGER = LoggerFactory.getLogger(MOD_ID);
@@ -39,19 +41,26 @@ public class HideNames implements ModInitializer {
 			ServerLevel level = serverPlayer.level();
 			boolean hideNamesEnabled = level.getGameRules().get(HIDE_NAMES_BOOLEAN_GAMERULE);
 
+			Scoreboard scoreboard = level.getScoreboard();
+			PlayerTeam team = scoreboard.getPlayerTeam("hidden");
+
+			if (team == null) {
+				setup(level.getServer());
+				return;
+			}
+
 			if (hideNamesEnabled) {
-				Scoreboard scoreboard = level.getScoreboard();
-
-				PlayerTeam team = scoreboard.getPlayerTeam("hidden");
-				if (team == null) {
-					setup(level.getServer());
-					return;
-				}
-
 				scoreboard.addPlayerToTeam(
 						serverPlayer.getScoreboardName(),
 						team
 				);
+			} else {
+				if (serverPlayer.getTeam() == team) {
+					scoreboard.removePlayerFromTeam(
+							serverPlayer.getScoreboardName(),
+							team
+					);
+				}
 			}
 		});
 
@@ -71,10 +80,12 @@ public class HideNames implements ModInitializer {
 							team
 					);
 				} else {
-					scoreboard.removePlayerFromTeam(
-							player.getScoreboardName(),
-							team
-					);
+                    if (player.getTeam() == team) {
+						scoreboard.removePlayerFromTeam(
+								player.getScoreboardName(),
+								team
+						);
+					}
 				}
 			}
 		});
